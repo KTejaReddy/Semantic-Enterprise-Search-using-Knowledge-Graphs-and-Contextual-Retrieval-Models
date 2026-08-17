@@ -1,0 +1,139 @@
+version: "3.9"
+
+services:
+  backend:
+    build: ./backend
+    container_name: ses-backend
+    environment:
+      - ENVIRONMENT=production
+      - DATABASE_URL=postgresql+psycopg2://ses:ses_secret@postgres:5432/ses
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - STORAGE_BACKEND=local
+      - VECTOR_BACKEND=numpy
+      - EMBEDDING_MODEL=local
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@enterprise.com}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-Admin@12345}
+      - SEED_DEMO_DATA=${SEED_DEMO_DATA:-true}
+      - USE_CELERY=false
+      - USE_NEO4J=false
+      - USE_ELASTICSEARCH=false
+      - ALLOWED_ORIGINS=http://localhost,http://localhost:80
+    volumes:
+      - backend_data:/app/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build: ./backend
+    container_name: ses-worker
+    command: celery -A app.workers.celery_app worker --loglevel=info
+    environment:
+      - DATABASE_URL=postgresql+psycopg2://ses:ses_secret@postgres:5432/ses
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-}
+      - USE_CELERY=true
+    volumes:
+      - backend_data:/app/data
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: ses-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: ses-postgres
+    environment:
+      - POSTGRES_USER=ses
+      - POSTGRES_PASSWORD=ses_secret
+      - POSTGRES_DB=ses
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ses"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: ses-redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Optional: MinIO object storage for documents
+  minio:
+    image: minio/minio:latest
+    container_name: ses-minio
+    command: server /data --console-address ":9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    volumes:
+      - minio_data:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    profiles: ["storage"]
+    restart: unless-stopped
+
+  # Optional: Neo4j knowledge graph database
+  neo4j:
+    image: neo4j:5-community
+    container_name: ses-neo4j
+    environment:
+      - NEO4J_AUTH=neo4j/neo4j
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - neo4j_data:/data
+    profiles: ["graphdb"]
+    restart: unless-stopped
+
+  # Optional: Elasticsearch full-text index
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    container_name: ses-es
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    profiles: ["searchdb"]
+    restart: unless-stopped
+
+volumes:
+  backend_data:
+  postgres_data:
+  minio_data:
+  neo4j_data:
+  es_data:

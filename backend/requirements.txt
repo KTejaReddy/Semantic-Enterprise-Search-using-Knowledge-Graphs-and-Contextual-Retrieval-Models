@@ -1,0 +1,50 @@
+# --- Web framework ---
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.19
+
+# --- Data & validation ---
+sqlalchemy==2.0.36
+pydantic==2.10.4
+pydantic-settings==2.7.0
+alembic==1.14.0
+
+# --- Auth & security ---
+passlib[bcrypt]==1.7.4
+bcrypt==4.2.1
+PyJWT==2.10.1
+cryptography==44.0.0
+email-validator==2.2.0
+
+# --- Retrieval & embeddings ---
+numpy==2.1.3
+scikit-learn==1.5.2
+networkx==3.4.2
+sentence-transformers==3.3.1 ; python_version >= "3.10"
+# FAISS CPU is optional; the platform falls back to numpy cosine search.
+# faiss-cpu==1.9.0
+
+# --- NLP / extraction (optional heavy weights; platform has rule-based fallback) ---
+spacy==3.8.3 ; python_version >= "3.10"
+# en_core_web_sm is downloaded at runtime when spaCy is enabled.
+
+# --- Documents ---
+pypdf==5.1.0
+python-docx==1.1.2
+openpyxl==3.1.5
+python-pptx==1.0.2
+
+# --- AI integrations ---
+httpx==0.28.1
+openai==1.57.4
+
+# --- Infra ---
+redis==5.2.1
+celery==5.4.0
+minio==7.2.12
+psycopg2-binary==2.9.10
+
+# --- Testing & tooling ---
+pytest==8.3.4
+pytest-cov==6.0.0
+httpx[test]

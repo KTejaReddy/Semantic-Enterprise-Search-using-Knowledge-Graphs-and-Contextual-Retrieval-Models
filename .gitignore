@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+backend/.venv/
+*.egg-info/
+.pytest_cache/
+.coverage
+
+# Env & secrets
+.env
+*.env.local
+data/encryption.key
+
+# Data & uploads
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+
+# Node
+node_modules/
+frontend/dist/
+frontend/*.log
+*.tsbuildinfo
+
+# Logs & misc
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
